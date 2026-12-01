@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { describe, expect, it } from "vitest";
 import { evaluateChecks, interpolate, resolve, resolveContext, toBool } from "./shared/expr";
 import { getAt, joinPath, setAt } from "./shared/pointer";
@@ -200,6 +201,15 @@ describe("action prompt", () => {
       version: "1.0",
       action: { name: "submit", surfaceId: "s1", sourceComponentId: "btn", timestamp: "2026-11-24T00:00:00Z", context: { a: 1 }, userMessage: "Submitted" },
     });
+  });
+});
+
+describe("utf8Length", () => {
+  it("matches Node's UTF-8 byte count", async () => {
+    const { utf8Length } = await import("./shared/protocol");
+    for (const text of ["", "plain", "£1,234", "日本語", "emoji 🎉 and 𝄞", JSON.stringify({ a: "é" })]) {
+      expect(utf8Length(text), text).toBe(Buffer.byteLength(text, "utf8"));
+    }
   });
 });
 

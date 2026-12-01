@@ -233,8 +233,18 @@ function regexPatterns(value: unknown, found: string[] = []): string[] {
   return found;
 }
 
+/** UTF-8 byte length without TextEncoder, which shared code cannot assume on every runtime. */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
 export function snapshotBytes(snapshot: SurfaceSnapshot): number {
-  return new TextEncoder().encode(JSON.stringify(snapshot)).length;
+  return utf8Length(JSON.stringify(snapshot));
 }
 
 /** The text an A2UI `action` turns into when sent back to the agent as a prompt. */
