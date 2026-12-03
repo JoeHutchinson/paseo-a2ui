@@ -1,11 +1,12 @@
-import { getPaseoClient, usePaseo, type PluginTimelineItemProps } from "@getpaseo/plugin/client";
+import { getPaseoClient, useAgent, usePaseo, type PluginTimelineItemProps } from "@getpaseo/plugin/client";
 import { Icon, useToast } from "@getpaseo/plugin/client/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { resolve, resolveContext, toText, tryResolve, type EvalScope } from "../shared/expr";
 import { materialise, rebase, sameJson, withEdit, type LocalData } from "../shared/local-data";
 import type { Json } from "../shared/pointer";
 import { formatActionPrompt, type A2uiComponent, type SurfaceSnapshot } from "../shared/protocol";
+import { AWAIT_TURN_FALLBACK_MS, isAgentWorking } from "./agent-busy";
 import { SurfaceContext, type SurfaceContextValue } from "./context";
 import { Node } from "./node";
 
@@ -40,6 +41,22 @@ export function SurfaceTimelineItem({ agentId, item, theme, layout, host }: Plug
   const fallbackPaseo = usePaseo();
   const { data, setValue } = useLocalData(`${host.id}:${agentId}:${snapshot.surfaceId}`, snapshot.dataModel);
   const [sending, setSending] = useState<string | null>(null);
+  const agentWorking = useAgent(agentId, (agent) => isAgentWorking(agent.status)) === true;
+  // From a sent event until the agent's turn is seen starting; the fallback covers a turn too fast to observe.
+  const [awaitingTurn, setAwaitingTurn] = useState(false);
+  const agentBusy = agentWorking || awaitingTurn;
+  const agentBusyRef = useRef(agentBusy);
+  agentBusyRef.current = agentBusy;
+
+  useEffect(() => {
+    if (!awaitingTurn) return;
+    if (agentWorking) {
+      setAwaitingTurn(false);
+      return;
+    }
+    const fallback = setTimeout(() => setAwaitingTurn(false), AWAIT_TURN_FALLBACK_MS);
+    return () => clearTimeout(fallback);
+  }, [awaitingTurn, agentWorking]);
 
   const value: SurfaceContextValue = {
     snapshot,
@@ -48,6 +65,7 @@ export function SurfaceTimelineItem({ agentId, item, theme, layout, host }: Plug
     theme,
     layout,
     sending,
+    agentBusy,
     async dispatch(component: A2uiComponent, scope: EvalScope) {
       const action = component.action as
         | { event?: { name?: unknown; userMessage?: unknown; context?: unknown }; functionCall?: unknown }
@@ -63,6 +81,7 @@ export function SurfaceTimelineItem({ agentId, item, theme, layout, host }: Plug
       }
       const event = action.event;
       if (!event || typeof event.name !== "string") return;
+      if (agentBusyRef.current) return;
       const text = formatActionPrompt({
         name: event.name,
         surfaceId: snapshot.surfaceId,
@@ -76,6 +95,8 @@ export function SurfaceTimelineItem({ agentId, item, theme, layout, host }: Plug
         dataModel: snapshot.sendDataModel ? data : undefined,
       });
       setSending(event.name);
+      agentBusyRef.current = true;
+      setAwaitingTurn(true);
       try {
         let agentRef: { send(text: string): Promise<void> } = fallbackPaseo.agents.ref(agentId);
         try {
@@ -86,6 +107,7 @@ export function SurfaceTimelineItem({ agentId, item, theme, layout, host }: Plug
         await agentRef.send(text);
         toast.show("Sent to the agent", { variant: "success" });
       } catch (error) {
+        setAwaitingTurn(false);
         toast.error(`Could not send: ${error instanceof Error ? error.message : String(error)}`);
       } finally {
         setSending(null);
