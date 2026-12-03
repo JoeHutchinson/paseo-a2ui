@@ -1,6 +1,6 @@
 # A2UI for Paseo
 
-A [Paseo](https://paseo.sh) plugin that lets coding agents show interactive [A2UI](https://a2ui.org) interfaces in the chat: forms, pickers, cards, tabs and dashboards. It renders A2UI v1.0 with the basic component catalog using React Native, so interfaces work in the desktop, web, iOS and Android apps.
+A [Paseo](https://paseo.sh) plugin that lets coding agents show interactive [A2UI](https://a2ui.org) interfaces in the chat: forms, pickers, cards, tabs and dashboards. It renders A2UI v1.0 with the basic catalog and an opt-in extended catalog using React Native, so interfaces work in the desktop, web, iOS and Android apps.
 
 <img src="assets/form.png" width="560" alt="A form rendered in the Paseo chat">
 
@@ -22,8 +22,8 @@ Agents receive the `a2ui_render` tool when their next session opens.
 |---|---|---|
 | Agent tool | `server/render-tool.ts` | Validates A2UI messages, keeps per-agent surface state, appends a plugin timeline row per surface |
 | Turn settling | `server/render-tool.ts` | After each turn, re-appends changed surfaces below the reply and retires older copies |
-| Renderer | `client/node.tsx`, `client/surface.tsx` | React Native implementation of the basic catalog, local data model, action dispatch |
-| Shared logic | `shared/` | JSON Pointer, expression and function evaluator, regex safety check, message schemas, surface reducer |
+| Renderer | `client/node.tsx`, `client/surface.tsx`, `client/data-table.tsx` | React Native components, local data model, action dispatch |
+| Shared logic | `shared/`, including `shared/data-table.ts` | JSON Pointer, expressions, table data, regex safety, message schemas, surface reducer |
 
 Button event actions are sent to the agent as a user message containing the A2UI `action` envelope in an `<a2ui-action>` block.
 

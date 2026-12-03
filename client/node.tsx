@@ -15,9 +15,10 @@ import {
 } from "react-native";
 import { evaluateChecks, toBool, toText, tryResolve, type EvalScope } from "../shared/expr";
 import { getAt, joinPath } from "../shared/pointer";
-import type { A2uiComponent } from "../shared/protocol";
+import { EXTENDED_CATALOG_ID, type A2uiComponent } from "../shared/protocol";
 import { TextColorContext, TriggerContext, useSurface } from "./context";
 import { ICONS, svgFromPath } from "./icons";
+import { DataTable } from "./data-table";
 
 const MAX_DEPTH = 32;
 
@@ -37,7 +38,9 @@ export function Node({ id, scope, depth, ancestry }: NodeProps) {
     return <Placeholder text={`Skipped ${id}: nesting too deep or cyclic`} />;
   }
   const next = { scope, depth: depth + 1, ancestry: [...ancestry, id] };
-  const Impl = IMPLEMENTATIONS[component.component];
+  const type = component.component;
+  const Impl = (snapshot.catalogId === EXTENDED_CATALOG_ID && Object.prototype.hasOwnProperty.call(EXTENDED_IMPLEMENTATIONS, type) && EXTENDED_IMPLEMENTATIONS[type])
+    || (Object.prototype.hasOwnProperty.call(IMPLEMENTATIONS, type) && IMPLEMENTATIONS[type]);
   const body = Impl ? (
     <Impl component={component} {...next} />
   ) : (
@@ -770,4 +773,8 @@ const IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
   ChoicePicker: ChoicePickerImpl,
   Slider: SliderImpl,
   DateTimeInput: DateTimeImpl,
+};
+
+const EXTENDED_IMPLEMENTATIONS: Record<string, (props: ImplProps) => ReactNode> = {
+  DataTable,
 };

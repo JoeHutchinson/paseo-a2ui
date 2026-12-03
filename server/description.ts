@@ -1,7 +1,9 @@
-export const RENDER_TOOL_DESCRIPTION = `Render interactive UI for the user in the Paseo chat (desktop, web and mobile) using A2UI v1.0 messages with the basic catalog. Use it when a form, choice, table-like list, card or dashboard communicates better than prose, or when you need structured input from the user. The UI appears inline in the conversation.
+import { EXTENDED_CATALOG_ID } from "../shared/protocol";
+
+export const RENDER_TOOL_DESCRIPTION = `Render interactive UI for the user in the Paseo chat (desktop, web and mobile) using A2UI v1.0 messages. Use it when a form, choice, data table, card or dashboard communicates better than prose, or when you need structured input from the user. The UI appears inline in the conversation.
 
 Input: {"messages": [ ...A2UI messages... ]}. Each message has exactly one of:
-- {"createSurface": {"surfaceId", "components"?: [...], "dataModel"?: {...}, "sendDataModel"?: bool}}
+- {"createSurface": {"surfaceId", "catalogId"?: "...", "components"?: [...], "dataModel"?: {...}, "sendDataModel"?: bool}}
 - {"updateComponents": {"surfaceId", "components": [...]}}   (adds or replaces components by id)
 - {"updateDataModel": {"surfaceId", "path"?: "/json/pointer", "value"}}   (value null deletes)
 - {"deleteSurface": {"surfaceId"}}
@@ -28,6 +30,9 @@ Components (basic catalog):
 - DateTimeInput {label?, value: {"@path"}, enableDate?, enableTime?}  (ISO 8601 strings)
 Any component accepts "weight" (flex grow inside Row/Column). Inputs and Buttons accept "@checks": [{"condition": {"@call": "required"|"email"|"regex"|"length"|"numeric", "args": {...}}, "message": "..."}]; a Button with a failing check is disabled.
 Functions: required email regex length numeric and or not formatString formatNumber formatCurrency formatDate pluralize openUrl.
+
+Set createSurface.catalogId to "${EXTENDED_CATALOG_ID}" to use the basic components together with:
+- DataTable {columns: [{key, label, align?: left|center|right}], rows: [{key: cell, ...}], title?, searchable?, pageSize?}. Columns and rows accept data bindings. Text, numbers and booleans render as cells. Press column headers to sort.
 
 Inputs write to the data model locally; nothing is sent until the user presses a Button with an event action. You then receive a user message containing an <a2ui-action> JSON block with the event name, surfaceId, sourceComponentId and resolved context (plus the whole data model when the surface has sendDataModel: true). Put every input you need into the action context or set sendDataModel.
 
