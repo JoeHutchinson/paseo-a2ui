@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isAgentWorking } from "./client/agent-busy";
 import { isRenderToolName, transformRenderToolCall } from "./client/transform";
 import { materialise, rebase, withEdit, type LocalData } from "./shared/local-data";
 
@@ -35,5 +36,16 @@ describe("render tool call transform", () => {
     expect(transformRenderToolCall({ name: "a2ui_render", status: "completed", error: null })).toEqual({ items: [] });
     expect(transformRenderToolCall({ name: "a2ui_render", status: "failed", error: "x" })).toBeUndefined();
     expect(transformRenderToolCall({ name: "shell", status: "completed", error: null })).toBeUndefined();
+  });
+});
+
+describe("agent busy", () => {
+  it("holds event buttons only while the agent is starting or running a turn", () => {
+    expect(isAgentWorking("running")).toBe(true);
+    expect(isAgentWorking("initializing")).toBe(true);
+    expect(isAgentWorking("idle")).toBe(false);
+    expect(isAgentWorking("error")).toBe(false);
+    expect(isAgentWorking("closed")).toBe(false);
+    expect(isAgentWorking(null)).toBe(false);
   });
 });

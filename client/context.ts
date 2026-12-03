@@ -14,6 +14,8 @@ export interface SurfaceContextValue {
   dispatch(component: A2uiComponent, scope: EvalScope): Promise<void>;
   /** Event names already sent from this surface in this client session. */
   sending: string | null;
+  /** The agent is running a turn, or one was just requested: event buttons wait so a press cannot interrupt it. */
+  agentBusy: boolean;
 }
 
 export const SurfaceContext = createContext<SurfaceContextValue | null>(null);
