@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { setAt, type Json } from "./pointer";
 import { compileSafePattern } from "./regex-safety";
+import { tableColumns, tableRows } from "./data-table";
+import { isBinding, isCall } from "./expr";
 
 export const BASIC_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+export const EXTENDED_CATALOG_ID = "urn:paseo:a2ui:catalog:extended:v1";
 
 export const TIMELINE_KIND = "a2ui-surface";
 export const TIMELINE_VERSION = 1;
@@ -189,7 +192,22 @@ function checkStructure(surface: SurfaceSnapshot): string[] {
     warnings.push(`${s}: no component with id "root" yet, so nothing renders.`);
   }
   for (const component of Object.values(surface.components)) {
-    if (!KNOWN_COMPONENTS.has(component.component)) {
+    if (component.component === "DataTable") {
+      if (surface.catalogId !== EXTENDED_CATALOG_ID) {
+        warnings.push(`${s}: DataTable "${component.id}" requires catalogId "${EXTENDED_CATALOG_ID}".`);
+      } else {
+        for (const [name, schema] of [["columns", tableColumns], ["rows", tableRows]] as const) {
+          const value = component[name];
+          if (!isBinding(value) && !isCall(value) && !schema.safeParse(value).success) {
+            warnings.push(`${s}: DataTable "${component.id}" has invalid ${name}; provide ${name === "columns" ? "a nonempty array of keyed columns with string labels" : "an array of keyed rows"}.`);
+          }
+        }
+        const size = component.pageSize;
+        if (size !== undefined && !isBinding(size) && !isCall(size) && (typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0)) {
+          warnings.push(`${s}: DataTable "${component.id}" pageSize must be a positive integer.`);
+        }
+      }
+    } else if (!KNOWN_COMPONENTS.has(component.component)) {
       warnings.push(`${s}: component "${component.id}" has unknown type "${component.component}".`);
     }
     if (component.component === "Slider" && typeof component.steps === "number") {

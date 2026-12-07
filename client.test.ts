@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { isRenderToolName, transformRenderToolCall } from "./client/transform";
+import { tableCell, visibleTableRows } from "./shared/data-table";
 import { materialise, rebase, withEdit, type LocalData } from "./shared/local-data";
+
+it("filters visible columns and sorts numeric cells without changing the source order", () => {
+  const rows = [
+    { name: "Alpha", value: 20 },
+    { name: "Beta", value: 3 },
+    { name: "Gamma", hidden: "Beta" },
+  ];
+  const columns = [{ key: "name", label: "Name" }, { key: "value", label: "Value" }];
+  expect(visibleTableRows(rows, columns, "BETA", null)).toEqual([rows[1]]);
+  expect(visibleTableRows(rows, columns, "", { key: "value", descending: false })).toEqual([rows[1], rows[0], rows[2]]);
+  expect(rows.map(({ name }) => name)).toEqual(["Alpha", "Beta", "Gamma"]);
+  expect(visibleTableRows(rows, columns, "", { key: "value", descending: false }).map((row) => rows.findIndex((original) => original === row))).toEqual([1, 0, 2]);
+  expect(tableCell(Object.create({ inherited: "hidden" }), "inherited")).toBeUndefined();
+});
 
 describe("local data", () => {
   it("keeps user edits the agent did not touch and drops ones it did", () => {

@@ -23,7 +23,10 @@ Agents can update an interface they rendered earlier, including after a daemon o
 
 ## Limits
 
-- Supports the A2UI basic catalog only. Custom catalogs, `callRendererFunction` and agent-side functions are not supported.
+- Supports the A2UI basic catalog and a bundled extended catalog. Set `createSurface.catalogId` to `urn:paseo:a2ui:catalog:extended:v1` to use `DataTable` alongside the basic widgets.
+- `DataTable` displays keyed rows with sortable columns, optional search, and optional paging. On wider screens, columns fit their content, with a width cap so long text can wrap.
+- On compact screens, table rows display as stacked label/value pairs to avoid horizontal swipes.
+- `callRendererFunction` and agent-side functions are outside the supported protocol subset.
 - On phones, Paseo opens a side panel on long horizontal swipes, so dragging a slider far can open the panel. Sliders have minus and plus buttons, and tapping the track sets the value directly.
 - Video and audio components open the URL instead of playing inline.
 - Date and time fields are text inputs (`YYYY-MM-DD`, `HH:MM`) with a "now" shortcut, not native pickers. Their `min` and `max` are not enforced.
