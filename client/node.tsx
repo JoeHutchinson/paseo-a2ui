@@ -372,14 +372,14 @@ function ModalImpl(props: ImplProps) {
 }
 
 function ButtonImpl(props: ImplProps) {
-  const { theme, dispatch, data, sending } = useSurface();
+  const { theme, dispatch, data, sending, agentBusy } = useSurface();
   const openModal = useContext(TriggerContext);
   const scope = { ...props.scope, data };
   const failure = evaluateChecks(props.component["@checks"], scope);
   const variant = String(props.component.variant ?? "default");
   const action = props.component.action as { event?: { name?: unknown } } | undefined;
   const eventName = typeof action?.event?.name === "string" ? action.event.name : null;
-  const busy = eventName !== null && sending === eventName;
+  const busy = eventName !== null && (sending === eventName || agentBusy);
   const disabled = !openModal && (failure !== undefined || busy);
   const primary = variant === "primary";
   const container: ViewStyle = {
@@ -401,7 +401,7 @@ function ButtonImpl(props: ImplProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, busy }}
-      accessibilityHint={failure?.message}
+      accessibilityHint={failure?.message ?? (busy ? "Waiting for the agent to finish" : undefined)}
       disabled={disabled}
       onPress={() => (openModal ? openModal() : void dispatch(props.component, scope))}
       style={({ pressed }) => [container, pressed && !disabled ? { opacity: 0.75 } : null]}
